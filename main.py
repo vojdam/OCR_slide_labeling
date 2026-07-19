@@ -22,24 +22,36 @@ def main():
     file_list_len = len(file_list)
     print(f"Number of TIFF files in {input_folder}: {file_list_len}")
 
-    counter = 1
+    progress_counter = 1
 
     for filename in file_list:
         file = os.path.join(input_folder, filename)
-        print(f"{counter}/{file_list_len}\nFilename: {filename}")
+        print(f"{progress_counter}/{file_list_len}\nFilename: {filename}")
 
         image = extract_label(file)
         ocr_result = ocr_extract_label(image)
         print(f"OCR result: {ocr_result}")
         try:
-            new_filename = normalize_identifier(ocr_result["raw"], "YYBXXXXX", "B")
-            new_filename = f"{new_filename}.tif"
+            new_namestem = normalize_identifier(ocr_result["raw"], "YYBXXXXX", "B")
+            new_filename = f"{new_namestem}.tif"
+
+            # dynamic renaming
+            suffix_counter = 1
+            if new_filename not in os.listdir(output_folder):
+                os.rename(file, os.path.join(output_folder, new_filename))
+                suffix_counter = 0
+            while True and suffix_counter != 0:
+                new_filename = f"{new_namestem}_{suffix_counter:02d}.tif"
+                if new_filename not in os.listdir(output_folder):
+                    os.rename(file, os.path.join(output_folder, new_filename))
+                    break
+                suffix_counter += 1
             print(f"New filename: {new_filename}")
-            os.rename(file, os.path.join(output_folder, new_filename))
+
         except Exception as e:
             print(f"Unable to format the OCR output; Exception: {e}")
 
-        counter += 1
+        progress_counter += 1
 
 
 if __name__ == "__main__":
